@@ -90,6 +90,7 @@ async function startHost(){
     peer.on('call',incoming=>{otherName='Guest';$('remoteLabel').textContent=otherName;incoming.answer(localStream);attachCall(incoming);});
     peer.on('connection',c=>{conn=c;c.on('data',data=>{if(data?.type==='name'){otherName=String(data.name||'Guest').slice(0,18);$('remoteLabel').textContent=otherName;}});});
     peer.on('error',e=>setStatus('Could not create room: '+e.message+'. Try another room in a moment.','error'));
+    busy=false;
   }catch(e){setStatus(e.message||'Could not access your camera. Check browser permissions.','error');$('hostBtn').disabled=false;busy=false;}
 }
 async function startGuest(){
@@ -109,6 +110,7 @@ async function startGuest(){
     });
     peer.on('call',incoming=>{incoming.answer(localStream);attachCall(incoming);});
     peer.on('error',e=>setConnection('Connection error: '+e.message+'. Check the room code and try again.','error'));
+    busy=false;
   }catch(e){setStatus(e.message||'Could not join. Check camera permissions and room code.','error');$('joinBtn').disabled=false;busy=false;}
 }
 function drawCover(ctx,video,x,y,w,h){
