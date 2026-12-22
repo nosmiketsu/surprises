@@ -131,7 +131,6 @@ const status=$('status'), booth=$('booth'), entry=$('entry');
 let peer=null,call=null,conn=null,localStream=null,role='',room='',myName='',otherName='',busy=false;
 let shotsTaken=[];
 let remoteReady=false;
-let dataReady=false;
 const setStatus=(msg,type='')=>{status.textContent=msg;status.className='status '+type};
 const setConnection=(msg,type='')=>{$('connectionStatus').textContent=msg;$('connectionStatus').className='status '+type};
 const makeRoom=()=>'0925';
@@ -144,21 +143,9 @@ function showBooth(){
   $('localLabel').textContent=myName;$('remoteLabel').textContent=otherName||'Your person';
   $('localVideo').srcObject=localStream;$('localPlaceholder').classList.add('hidden');
 }
-function updateConnectionReadiness(){
-  const ready=remoteReady&&dataReady&&!!conn?.open;
-  renderProgress();
-  if(ready){
-    setConnection('You are connected! Both cameras and photo sharing are ready. Press capture whenever you are both ready.','good');
-  }else if(remoteReady){
-    setConnection('Cameras connected. Preparing photo sharing…');
-  }else if(dataReady){
-    setConnection('Photo sharing connected. Waiting for the other camera…');
-  }
-}
 function attachRemote(stream){
   $('remoteVideo').srcObject=stream;$('remotePlaceholder').classList.add('hidden');
-  remoteReady=true;
-  updateConnectionReadiness();
+  remoteReady=true;renderProgress();setConnection('You are connected! Press capture whenever you are both ready.','good');
 }
 function attachCall(incoming){
   if(call)call.close();call=incoming;
@@ -169,27 +156,6 @@ function attachCall(incoming){
 
 function setupDataConnection(c){
   conn=c;
-  const markOpen=()=>{
-    if(conn!==c)return;
-    dataReady=true;
-    updateConnectionReadiness();
-  };
-  if(c.open)markOpen();
-  c.on('open',markOpen);
-  c.on('close',()=>{
-    if(conn===c){
-      dataReady=false;
-      renderProgress();
-      setConnection('Photo-sharing connection closed. Please leave and rejoin the room.','error');
-    }
-  });
-  c.on('error',error=>{
-    if(conn===c){
-      dataReady=false;
-      renderProgress();
-      setConnection('Photo-sharing connection issue: '+(error?.message||'Please rejoin the room.'),'error');
-    }
-  });
   c.on('data',async data=>{
     try{
       if(data?.type==='name'){
@@ -201,9 +167,6 @@ function setupDataConnection(c){
         shotsTaken[data.index]={host:hostImage,guest:guestImage};
         renderProgress();
         if(shotsTaken.length===4)$('captureProgress').textContent='ALL FOUR SHOTS CAPTURED ♡';
-        c.send({type:'shot-received',index:data.index});
-      }else if(data?.type==='shot-received'){
-        setConnection('Your photo was shared with the other device. ♡','good');
       }else if(data?.type==='reset'){
         shotsTaken=[];
         renderProgress();
@@ -265,7 +228,7 @@ async function startGuest(){
       const hostId='ourbooth-'+room;
       conn=peer.connect(hostId,{reliable:true});
       setupDataConnection(conn);
-      conn.on('open',()=>{if(conn?.open)conn.send({type:'name',name:myName});});
+      conn.on('open',()=>conn.send({type:'name',name:myName}));
       const outgoing=peer.call(hostId,localStream);
       if(!outgoing){setConnection('Could not start the camera connection. Check the room code and try again.','error');return;}
       attachCall(outgoing);
@@ -335,12 +298,12 @@ function renderProgress(){
   $('shotCount').textContent=shotsTaken.length+' / 4 SHOTS';
   $('captureProgress').textContent=shotsTaken.length<4?'READY FOR SHOT '+(shotsTaken.length+1)+' OF 4':'ALL FOUR SHOTS CAPTURED ♡';
   $('captureBtn').textContent=shotsTaken.length<4?'Capture shot '+(shotsTaken.length+1)+' / 4':'All shots captured';
-  $('captureBtn').disabled=!(remoteReady&&dataReady&&!!conn?.open)||shotsTaken.length>=4;
+  $('captureBtn').disabled=!remoteReady||shotsTaken.length>=4;
   $('downloadBtn').disabled=shotsTaken.length!==4;
 }
 async function capture(){
-  if(busy||shotsTaken.length>=4)return;
-  if(!remoteReady||!dataReady||!conn?.open){
+  if(busy||!remoteReady||shotsTaken.length>=4)return;
+  if(!conn?.open){
     setConnection('The photo-sharing connection is not ready yet. Please wait a moment and try again.','error');
     return;
   }
@@ -355,8 +318,7 @@ async function capture(){
     const guestImage=await imageFromDataUrl(guestData);
     shotsTaken.push({host:hostImage,guest:guestImage});
     renderProgress();
-    if(!conn?.open)throw new Error('Photo-sharing disconnected during capture. Please rejoin the room.');
-    conn.send({type:'shot',index,host:hostData,guest:guestData});
+    sendToPartner({type:'shot',index,host:hostData,guest:guestData});
     if(shotsTaken.length===4)$('captureProgress').textContent='ALL FOUR SHOTS CAPTURED ♡';
   }catch(e){
     setConnection(e.message||'Could not capture both cameras. Check that both feeds are active.','error');
@@ -366,7 +328,6 @@ async function capture(){
   }
 }
 function leave(){
-  dataReady=false;remoteReady=false;
   try{call?.close();conn?.close();peer?.destroy();localStream?.getTracks().forEach(t=>t.stop())}catch(e){}
   location.reload();
 }
