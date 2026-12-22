@@ -346,7 +346,67 @@ document.querySelectorAll('.theme-choice').forEach(button=>{
 $('hostBtn').addEventListener('click',startHost);$('joinBtn').addEventListener('click',startGuest);$('captureBtn').addEventListener('click',capture);$('leaveBtn').addEventListener('click',leave);
 renderProgress();
 $('copyCodeBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText('0925');$('copyCodeBtn').textContent='Copied!';}catch(e){$('copyCodeBtn').textContent='Code: 0925';}});
-$('downloadBtn').addEventListener('click',()=>{const a=document.createElement('a');a.download='our-little-photobooth-'+room+'.png';a.href=$('photoCanvas').toDataURL('image/png');a.click()});
+$('downloadBtn').addEventListener('click',async()=>{
+  const canvas=$('photoCanvas');
+  const filename='our-little-photobooth-'+room+'.png';
+  const button=$('downloadBtn');
+  const progress=$('captureProgress');
+  if(!canvas||shotsTaken.length!==4)return;
+  button.disabled=true;
+  const previousText=progress.textContent;
+  progress.textContent='PREPARING YOUR PHOTO STRIP…';
+  try{
+    const blob=await new Promise((resolve,reject)=>{
+      canvas.toBlob(result=>result?resolve(result):reject(new Error('Safari could not prepare the photo file.')),'image/png');
+    });
+    const file=new File([blob],filename,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
+      try{
+        await navigator.share({files:[file],title:'Our Little Photobooth',text:'Our photo strip ♡'});
+        progress.textContent='PHOTO READY TO SAVE OR SHARE ♡';
+      }catch(error){
+        if(error&&error.name==='AbortError'){
+          progress.textContent='SHARING CANCELLED — YOUR PHOTO IS STILL READY.';
+        }else{
+          throw error;
+        }
+      }
+    }else{
+      const url=URL.createObjectURL(blob);
+      const isAppleMobile=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+      if(isAppleMobile){
+        const opened=window.open(url,'_blank');
+        if(!opened){
+          const link=document.createElement('a');
+          link.href=url;
+          link.target='_blank';
+          link.rel='noopener';
+          link.textContent='Open your photo strip';
+          link.style.cssText='display:block;margin:10px auto;padding:12px;text-align:center;color:inherit';
+          progress.insertAdjacentElement('afterend',link);
+          progress.textContent='Tap “Open your photo strip”, then use Share → Save Image.';
+        }else{
+          progress.textContent='PHOTO OPENED — USE SHARE → SAVE IMAGE.';
+        }
+        setTimeout(()=>URL.revokeObjectURL(url),60000);
+      }else{
+        const link=document.createElement('a');
+        link.href=url;
+        link.download=filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        progress.textContent='PHOTO DOWNLOAD STARTED ♡';
+        setTimeout(()=>URL.revokeObjectURL(url),60000);
+      }
+    }
+  }catch(error){
+    progress.textContent='Could not export the photo. Please try again.';
+    console.error('Photo export failed:',error);
+  }finally{
+    button.disabled=shotsTaken.length!==4;
+  }
+});
 $('retakeBtn').addEventListener('click',()=>{shotsTaken=[];renderProgress();sendToPartner({type:'reset'});$('captureProgress').textContent='READY FOR SHOT 1 OF 4';$('captureBtn').scrollIntoView({behavior:'smooth',block:'center'})});
 window.addEventListener('beforeunload',()=>{localStream?.getTracks().forEach(t=>t.stop());peer?.destroy()});
 })();
