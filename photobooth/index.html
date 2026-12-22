@@ -35,6 +35,18 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;ma
 @media(max-width:850px){.workspace{grid-template-columns:1fr}.preview-column{max-width:560px;width:100%;margin:auto}.preview-column .result{padding:16px}.strip{max-width:420px}}
 @media(max-width:650px){.feeds{grid-template-columns:1fr 1fr}.feed-wrap{aspect-ratio:3/4}.preview-column{max-width:100%}}
 
+
+.theme-picker{margin:0 0 12px;padding:12px;border:1px solid #ffffff18;border-radius:12px;background:#ffffff06}
+.theme-picker-title{font:400 15px Georgia,serif;margin:0 0 4px;color:var(--cream)}
+.theme-picker-note{font-size:10px;color:var(--muted);margin:0 0 10px}
+.theme-groups{display:grid;gap:9px}
+.theme-group-label{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#d9a8b6;margin-bottom:6px}
+.theme-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.theme-choice{min-width:0;border:1px solid #ffffff24;background:#ffffff08;color:var(--cream);border-radius:9px;padding:6px 4px;font-size:9px;line-height:1.25}
+.theme-choice[aria-pressed="true"]{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink) inset;background:#efa9b81a}
+.theme-swatch{height:25px;border-radius:5px;margin-bottom:5px;border:1px solid #ffffff22}
+@media(max-width:420px){.theme-options{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -72,6 +84,31 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;ma
     <div class="preview-column">
       <div class="result active" id="result">
         <div class="result-head"><h3>Our photo strip ♡</h3><span class="room-pill" id="shotCount">0 / 4 SHOTS</span></div>
+
+        <div class="theme-picker" aria-label="Photo strip background themes">
+          <h4 class="theme-picker-title">Background &amp; Themes ♡</h4>
+          <p class="theme-picker-note">Choose the look of your photo strip. Your photos stay unchanged.</p>
+          <div class="theme-groups">
+            <div>
+              <div class="theme-group-label">Classic colors</div>
+              <div class="theme-options">
+                <button class="theme-choice" type="button" data-theme="white" aria-pressed="false"><span class="theme-swatch" style="background:#ffffff;display:block"></span>White</button>
+                <button class="theme-choice" type="button" data-theme="black" aria-pressed="false"><span class="theme-swatch" style="background:#171717;display:block"></span>Black</button>
+                <button class="theme-choice" type="button" data-theme="pink" aria-pressed="true"><span class="theme-swatch" style="background:#f6e8e4;display:block"></span>Blush</button>
+                <button class="theme-choice" type="button" data-theme="lavender" aria-pressed="false"><span class="theme-swatch" style="background:#e9e2f5;display:block"></span>Lavender</button>
+              </div>
+            </div>
+            <div>
+              <div class="theme-group-label">Special occasions</div>
+              <div class="theme-options">
+                <button class="theme-choice" type="button" data-theme="christmas" aria-pressed="false"><span class="theme-swatch" style="background:linear-gradient(135deg,#174b35 50%,#a83245 50%);display:block"></span>Christmas 🎄</button>
+                <button class="theme-choice" type="button" data-theme="newyear" aria-pressed="false"><span class="theme-swatch" style="background:linear-gradient(135deg,#17294f,#d5ad62);display:block"></span>New Year ✨</button>
+                <button class="theme-choice" type="button" data-theme="valentines" aria-pressed="false"><span class="theme-swatch" style="background:linear-gradient(135deg,#f6d8e2,#c84d70);display:block"></span>Valentine's ❤️</button>
+                <button class="theme-choice" type="button" data-theme="anniversary" aria-pressed="false"><span class="theme-swatch" style="background:linear-gradient(135deg,#f1dfd0,#b77b65);display:block"></span>Romantic</button>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="preview-legend"><span>YOUR PHOTO</span><span>HER PHOTO</span></div>
         <canvas class="strip" id="photoCanvas" width="1200" height="2100"></canvas>
         <div class="result-actions">
@@ -166,28 +203,41 @@ function snapshot(video){
   return shot;
 }
 function drawPhotoCell(ctx,source,x,y,w,h,label){
-  ctx.fillStyle='#f9eee9';ctx.fillRect(x,y,w,h);
+  const theme=themes[selectedTheme]||themes.pink;
+  ctx.fillStyle=theme.card;ctx.fillRect(x,y,w,h);
   const inset=5,caption=30;
   if(source)drawCover(ctx,source,x+inset,y+inset,w-inset*2,h-caption-inset*2);
   else{ctx.fillStyle='#d9c4c4';ctx.fillRect(x+inset,y+inset,w-inset*2,h-caption-inset*2)}
-  ctx.fillStyle='#fffaf6';ctx.fillRect(x,y+h-caption,w,caption);
-  ctx.fillStyle='#74545b';ctx.textAlign='center';ctx.font='17px Georgia';
+  ctx.fillStyle=theme.caption;ctx.fillRect(x,y+h-caption,w,caption);
+  ctx.fillStyle=theme.captionText;ctx.textAlign='center';ctx.font='17px Georgia';
   ctx.fillText(label,x+w/2,y+h-9);
 }
+const themes = {
+  white:{bg:'#ffffff',title:'#222222',subtitle:'#666666',card:'#f4f4f4',caption:'#ffffff',captionText:'#444444',footer:'#555555',heading:'OUR LITTLE PHOTOBOOTH',subheading:'TWO PLACES · ONE MEMORY'},
+  black:{bg:'#171717',title:'#ffffff',subtitle:'#d0d0d0',card:'#292929',caption:'#202020',captionText:'#f3f3f3',footer:'#d0d0d0',heading:'OUR LITTLE PHOTOBOOTH',subheading:'TWO PLACES · ONE MEMORY'},
+  pink:{bg:'#f6e8e4',title:'#3b2934',subtitle:'#9c6977',card:'#f9eee9',caption:'#fffaf6',captionText:'#74545b',footer:'#805d67',heading:'OUR LITTLE PHOTOBOOTH',subheading:'TWO PLACES · ONE MEMORY'},
+  lavender:{bg:'#e9e2f5',title:'#392e50',subtitle:'#78658f',card:'#f4effa',caption:'#fbf8ff',captionText:'#625477',footer:'#78658f',heading:'OUR LITTLE PHOTOBOOTH',subheading:'TWO PLACES · ONE MEMORY'},
+  christmas:{bg:'#174b35',title:'#fff4df',subtitle:'#f2d69a',card:'#e9eee5',caption:'#fffaf0',captionText:'#24533d',footer:'#f2d69a',heading:'MERRY CHRISTMAS',subheading:'TWO PLACES · ONE CHRISTMAS MEMORY'},
+  newyear:{bg:'#17294f',title:'#fff1c9',subtitle:'#e7c56f',card:'#e9e9f0',caption:'#fffaf0',captionText:'#34405b',footer:'#e7c56f',heading:'HAPPY NEW YEAR',subheading:'A NEW YEAR · ANOTHER MEMORY'},
+  valentines:{bg:'#f6d8e2',title:'#8c2949',subtitle:'#b94e70',card:'#fbeaf0',caption:'#fff7fa',captionText:'#91405a',footer:'#a33c61',heading:'HAPPY VALENTINE’S DAY',subheading:'TWO HEARTS · ONE MEMORY'},
+  anniversary:{bg:'#f1dfd0',title:'#684638',subtitle:'#a87560',card:'#f8eee5',caption:'#fffaf5',captionText:'#805b4c',footer:'#9b6c59',heading:'A LITTLE LOVE NOTE',subheading:'EVERY MOMENT WITH YOU'}
+};
+let selectedTheme='pink';
 function createStrip(shots){
+  const theme=themes[selectedTheme]||themes.pink;
   const canvas=$('photoCanvas'),ctx=canvas.getContext('2d'),W=1200,H=2100;
   canvas.width=W;canvas.height=H;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);
-  ctx.fillStyle='#f6e8e4';ctx.fillRect(0,0,W,H);
-  ctx.fillStyle='#3b2934';ctx.textAlign='center';ctx.font='bold 38px Georgia';
-  ctx.fillText('OUR LITTLE PHOTOBOOTH',W/2,62);
-  ctx.fillStyle='#9c6977';ctx.font='25px Georgia';ctx.fillText('TWO PLACES · ONE MEMORY',W/2,101);
+  ctx.fillStyle=theme.bg;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=theme.title;ctx.textAlign='center';ctx.font='bold 38px Georgia';
+  ctx.fillText(theme.heading,W/2,62);
+  ctx.fillStyle=theme.subtitle;ctx.font='25px Georgia';ctx.fillText(theme.subheading,W/2,101);
   const pad=34,gap=16,top=132,bottom=105,cellW=(W-pad*2-gap)/2,cellH=430,rowGap=12;
   shots.forEach((shot,i)=>{
     const y=top+i*(cellH+rowGap);
     drawPhotoCell(ctx,shot.host,pad,y,cellW,cellH,'♡ '+(i+1)+' · KIM ♡');
     drawPhotoCell(ctx,shot.guest,pad+cellW+gap,y,cellW,cellH,'♡ '+(i+1)+' · SAM ♡');
   });
-  ctx.fillStyle='#805d67';ctx.font='26px Georgia';
+  ctx.fillStyle=theme.footer;ctx.font='26px Georgia';
   ctx.fillText(new Date().toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}),W/2,H-54);
   ctx.fillStyle='#bd8290';ctx.font='22px Georgia';ctx.fillText('made with love ♡',W/2,H-22);
 }
@@ -223,6 +273,17 @@ function leave(){
   try{call?.close();conn?.close();peer?.destroy();localStream?.getTracks().forEach(t=>t.stop())}catch(e){}
   location.reload();
 }
+
+document.querySelectorAll('.theme-choice').forEach(button=>{
+  button.addEventListener('click',()=>{
+    selectedTheme=button.dataset.theme;
+    document.querySelectorAll('.theme-choice').forEach(choice=>{
+      choice.setAttribute('aria-pressed',String(choice===button));
+    });
+    renderProgress();
+  });
+});
+
 $('hostBtn').addEventListener('click',startHost);$('joinBtn').addEventListener('click',startGuest);$('captureBtn').addEventListener('click',capture);$('leaveBtn').addEventListener('click',leave);
 renderProgress();
 $('copyCodeBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText('0925');$('copyCodeBtn').textContent='Copied!';}catch(e){$('copyCodeBtn').textContent='Code: 0925';}});
