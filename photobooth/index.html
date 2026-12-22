@@ -113,39 +113,76 @@ async function startGuest(){
     busy=false;
   }catch(e){setStatus(e.message||'Could not join. Check camera permissions and room code.','error');$('joinBtn').disabled=false;busy=false;}
 }
-function drawCover(ctx,video,x,y,w,h){
-  const vw=video.videoWidth||640,vh=video.videoHeight||480;
+function drawCover(ctx,source,x,y,w,h){
+  const vw=source.videoWidth||source.width||640,vh=source.videoHeight||source.height||480;
   const scale=Math.max(w/vw,h/vh),sw=w/scale,sh=h/scale,sx=(vw-sw)/2,sy=(vh-sh)/2;
-  ctx.save();ctx.translate(x+w, y);ctx.scale(-1,1);ctx.drawImage(video,sx,sy,sw,sh,0,0,w,h);ctx.restore();
+  ctx.save();
+  // Mirror captured frames so the final keepsake matches the mirrored selfie preview.
+  ctx.translate(x+w,y);ctx.scale(-1,1);
+  ctx.drawImage(source,sx,sy,sw,sh,0,0,w,h);
+  ctx.restore();
 }
-function drawTile(ctx,index,hostVideo,guestVideo,x,y,w,h){
+function snapshot(video){
+  if(!video || video.readyState<2 || !video.videoWidth) throw new Error('One of the camera feeds is not ready yet.');
+  const shot=document.createElement('canvas');
+  shot.width=video.videoWidth;shot.height=video.videoHeight;
+  shot.getContext('2d').drawImage(video,0,0,shot.width,shot.height);
+  return shot;
+}
+function drawTile(ctx,index,hostShot,guestShot,x,y,w,h){
   const gap=9,innerX=x+12,innerY=y+12,innerW=w-24,innerH=h-24,half=(innerW-gap)/2;
   ctx.fillStyle='#f9eee9';ctx.fillRect(x,y,w,h);
-  const first=role==='host'?hostVideo:hostVideo,second=guestVideo;
-  if(first?.readyState>=2)drawCover(ctx,first,innerX,innerY,half,innerH);else{ctx.fillStyle='#d9c4c4';ctx.fillRect(innerX,innerY,half,innerH)}
-  if(second?.readyState>=2)drawCover(ctx,second,innerX+half+gap,innerY,half,innerH);else{ctx.fillStyle='#d9c4c4';ctx.fillRect(innerX+half+gap,innerY,half,innerH)}
+  if(hostShot)drawCover(ctx,hostShot,innerX,innerY,half,innerH);
+  else{ctx.fillStyle='#d9c4c4';ctx.fillRect(innerX,innerY,half,innerH)}
+  if(guestShot)drawCover(ctx,guestShot,innerX+half+gap,innerY,half,innerH);
+  else{ctx.fillStyle='#d9c4c4';ctx.fillRect(innerX+half+gap,innerY,half,innerH)}
   ctx.fillStyle='#fffaf6';ctx.fillRect(x,y+h-39,w,39);
   ctx.fillStyle='#74545b';ctx.font='20px Georgia';ctx.textAlign='center';ctx.fillText('♡  '+(index+1)+'  ♡',x+w/2,y+h-13);
 }
-function createStrip(){
+function createStrip(shots){
   const canvas=$('photoCanvas'),ctx=canvas.getContext('2d'),W=1000,H=2200;
   ctx.fillStyle='#f6e8e4';ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#3b2934';ctx.textAlign='center';ctx.font='bold 35px Georgia';ctx.fillText('OUR LITTLE PHOTOBOOTH',W/2,62);
   ctx.fillStyle='#9c6977';ctx.font='25px Georgia';ctx.fillText('TWO PLACES · ONE MEMORY',W/2,101);
   const pad=42,gap=20,top=130,bottom=105,tileH=(H-top-bottom-gap)/2,tileW=(W-pad*2-gap)/2;
-  const hostVideo=role==='host'?$('localVideo'):$('remoteVideo');
-  const guestVideo=role==='host'?$ ('remoteVideo'):$('localVideo');
-  for(let i=0;i<4;i++){const col=i%2,row=Math.floor(i/2);drawTile(ctx,i,hostVideo,guestVideo,pad+col*(tileW+gap),top+row*(tileH+gap),tileW,tileH)}
+  shots.forEach((shot,i)=>{
+    const col=i%2,row=Math.floor(i/2);
+    drawTile(ctx,i,shot.host,shot.guest,pad+col*(tileW+gap),top+row*(tileH+gap),tileW,tileH);
+  });
   ctx.fillStyle='#805d67';ctx.font='26px Georgia';ctx.fillText(new Date().toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}),W/2,H-54);
   ctx.fillStyle='#bd8290';ctx.font='22px Georgia';ctx.fillText('made with love ♡',W/2,H-22);
 }
 async function capture(){
-  if(busy||$('captureBtn').disabled)return;busy=true;$('captureBtn').disabled=true;$('result').classList.remove('active');
+  if(busy||$('captureBtn').disabled)return;
+  busy=true;$('captureBtn').disabled=true;$('result').classList.remove('active');
   const count=$('countdown');
-  for(let n=3;n>=1;n--){count.textContent=n;await new Promise(r=>setTimeout(r,850))}
-  count.textContent='SMILE!';await new Promise(r=>setTimeout(r,250));
-  createStrip();$('result').classList.add('active');count.textContent='♡';$('captureBtn').disabled=false;busy=false;
-  $('result').scrollIntoView({behavior:'smooth',block:'center'});
+  const localVideo=$('localVideo'),remoteVideo=$('remoteVideo');
+  const shots=[];
+  try{
+    for(let shotNo=1;shotNo<=4;shotNo++){
+      for(let n=3;n>=1;n--){
+        count.textContent='SHOT '+shotNo+' / 4  ·  '+n;
+        await new Promise(r=>setTimeout(r,850));
+      }
+      count.textContent='SMILE! 📸';
+      await new Promise(r=>setTimeout(r,250));
+      const localFrame=snapshot(localVideo);
+      const remoteFrame=snapshot(remoteVideo);
+      shots.push(role==='host'
+        ? {host:localFrame,guest:remoteFrame}
+        : {host:remoteFrame,guest:localFrame});
+      count.textContent=shotNo<4?'GOT IT!  ✦':'FOUR CUTS COMPLETE! ♡';
+      await new Promise(r=>setTimeout(r,650));
+    }
+    createStrip(shots);
+    $('result').classList.add('active');
+    count.textContent='♡';
+    $('result').scrollIntoView({behavior:'smooth',block:'center'});
+  }catch(e){
+    count.textContent='';setConnection(e.message||'Could not capture all four photos. Please check both cameras.','error');
+  }finally{
+    $('captureBtn').disabled=false;busy=false;
+  }
 }
 function leave(){
   try{call?.close();conn?.close();peer?.destroy();localStream?.getTracks().forEach(t=>t.stop())}catch(e){}
