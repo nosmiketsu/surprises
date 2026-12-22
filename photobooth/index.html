@@ -249,31 +249,92 @@ async function startHost(){
     peer=new Peer('ourbooth-'+room,{debug:1});
     peer.on('open',()=>{setStatus('Room created. Send this code to your person: '+room,'good');setConnection('Room is ready. Waiting for your person to join…');});
     peer.on('call',incoming=>{otherName='Guest';$('remoteLabel').textContent=otherName;incoming.answer(localStream);attachCall(incoming);});
-    peer.on('connection',c=>{setupDataConnection(c);});
-    peer.on('error',e=>setStatus('Could not create room: '+e.message+'. Try another room in a moment.','error'));
+    peer.on('connection',c=>{
+      setupDataConnection(c);
+      c.on('open',()=>setConnection('Photo sharing connected. Waiting for camera…','good'));
+    });
+    peer.on('disconnected',()=>{
+      setConnection('Connection to the signaling service was interrupted. Trying to reconnect…','error');
+      if(peer&&!peer.destroyed)peer.reconnect();
+    });
+    peer.on('error',e=>setStatus('Could not create room: '+(e?.message||'Please try again.') ,'error'));
     busy=false;
   }catch(e){setStatus(e.message||'Could not access your camera. Check browser permissions.','error');$('hostBtn').disabled=false;busy=false;}
 }
 async function startGuest(){
-  if(busy)return;busy=true;$('joinBtn').disabled=true;
+  if(busy)return;
+  busy=true;$('joinBtn').disabled=true;
+  let connectionTimer=null;
   try{
-    role='guest';myName=$('guestName').value.trim()||'Sam';room=$('roomInput').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+    role='guest';
+    myName=$('guestName').value.trim()||'Sam';
+    room=$('roomInput').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
     if(room.length!==4)throw new Error('Please enter the four-character room code.');
-    localStream=await camera();showBooth();
-    peer=new Peer(undefined,{debug:1});
-    peer.on('open',id=>{
+
+    localStream=await camera();
+    showBooth();
+    setConnection('Connecting to the room…');
+    peer=new Peer(undefined,{debug:2});
+
+    peer.on('open',()=>{
       const hostId='ourbooth-'+room;
-      conn=peer.connect(hostId,{reliable:true});
-      setupDataConnection(conn);
-      conn.on('open',()=>{if(conn?.open)conn.send({type:'name',name:myName});});
-      const outgoing=peer.call(hostId,localStream);
-      if(!outgoing){setConnection('Could not start the camera connection. Check the room code and try again.','error');return;}
-      attachCall(outgoing);
+      const guestConnection=peer.connect(hostId,{reliable:true,serialization:'json'});
+      setupDataConnection(guestConnection);
+
+      connectionTimer=setTimeout(()=>{
+        if(!guestConnection.open){
+          setConnection('Could not establish the photo-sharing connection. Check the room code and try again.','error');
+        }
+      },20000);
+
+      guestConnection.on('open',()=>{
+        if(connectionTimer)clearTimeout(connectionTimer);
+        guestConnection.send({type:'name',name:myName});
+        setConnection('Photo sharing connected. Connecting cameras…','good');
+
+        // Start the camera call only after the data channel is open.
+        // This avoids racing two PeerJS connections during room entry.
+        if(call && call.open)return;
+        const outgoing=peer.call(hostId,localStream,{metadata:{room,participant:myName}});
+        if(!outgoing){
+          setConnection('The camera connection could not start. Please leave and rejoin.','error');
+          return;
+        }
+        attachCall(outgoing);
+      });
+
+      guestConnection.on('close',()=>{
+        if(connectionTimer)clearTimeout(connectionTimer);
+        dataReady=false;
+        renderProgress();
+        setConnection('The room connection closed. Please leave and rejoin with the same code.','error');
+      });
     });
-    peer.on('call',incoming=>{incoming.answer(localStream);attachCall(incoming);});
-    peer.on('error',e=>setConnection('Connection error: '+e.message+'. Check the room code and try again.','error'));
+
+    peer.on('call',incoming=>{
+      // The guest normally receives the host's camera through the outgoing call.
+      // Answer unexpected incoming calls only when no call is already active.
+      if(call && call.open){incoming.close();return;}
+      incoming.answer(localStream);
+      attachCall(incoming);
+    });
+
+    peer.on('disconnected',()=>{
+      setConnection('Connection to the signaling service was interrupted. Trying to reconnect…','error');
+      if(peer&&!peer.destroyed)peer.reconnect();
+    });
+
+    peer.on('error',e=>{
+      setConnection('Connection error: '+(e?.message||'Please check the room code and try again.'),'error');
+    });
+  }catch(e){
+    setStatus(e.message||'Could not join. Check camera permissions and room code.','error');
+    $('joinBtn').disabled=false;
     busy=false;
-  }catch(e){setStatus(e.message||'Could not join. Check camera permissions and room code.','error');$('joinBtn').disabled=false;busy=false;}
+    if(connectionTimer)clearTimeout(connectionTimer);
+    return;
+  }
+  busy=false;
 }
 function drawCover(ctx,source,x,y,w,h){
   const vw=source.videoWidth||source.width||640,vh=source.videoHeight||source.height||480;
