@@ -15,10 +15,26 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;ma
 .join-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.join-card{border:1px solid #ffffff18;background:#ffffff06;border-radius:14px;padding:20px}.join-card h2{font:400 23px Georgia,serif;margin:0 0 8px}.join-card p{color:var(--muted);font-size:12px;line-height:1.7;min-height:40px}.field{width:100%;padding:13px 14px;background:#171622;border:1px solid #ffffff28;border-radius:9px;color:white;outline:none}.field:focus{border-color:var(--pink)}.btn{border:0;border-radius:99px;padding:13px 18px;background:linear-gradient(110deg,var(--pink),var(--pink2));color:#2b1d27;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.secondary{background:#ffffff12;color:var(--cream);border:1px solid #ffffff26}.join-card .btn{width:100%;margin-top:10px}.status{margin:18px 0 0;padding:12px 14px;border-radius:10px;background:#ffffff08;color:#c9c3d1;font-size:12px;line-height:1.6}.status.error{color:#ffc2c9;background:#b64c5b1c}.status.good{color:#bde6cb;background:#4a9d7018}
 .booth{display:none;margin-top:18px}.booth.active{display:block}.booth-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.booth-top h2{font:400 25px Georgia,serif;margin:0}.room-pill{font-size:10px;color:var(--gold);letter-spacing:.12em;border:1px solid #e7c58f55;border-radius:99px;padding:8px 11px}
 .feeds{display:grid;grid-template-columns:1fr 1fr;gap:12px}.feed-wrap{position:relative;background:#11111a;border:1px solid #ffffff18;border-radius:13px;overflow:hidden;aspect-ratio:4/3}.feed-wrap video{width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1)}.feed-label{position:absolute;left:10px;bottom:10px;background:#11111acc;padding:6px 9px;border-radius:99px;font-size:10px;color:white}.feed-placeholder{position:absolute;inset:0;display:grid;place-items:center;color:#9e98ad;font-size:12px;text-align:center;padding:20px}
-.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:18px 0}.countdown{text-align:center;height:42px;font:400 36px Georgia,serif;color:var(--pink)}.result{display:none;margin-top:18px;padding:18px;border-radius:14px;background:#171622;border:1px solid #ffffff18}.result.active{display:block}.result-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.result h3{font:400 22px Georgia,serif;margin:0}.strip{display:block;width:min(100%,600px);height:auto;aspect-ratio:1200/1460;object-fit:contain;margin:auto;border-radius:4px;box-shadow:0 12px 32px #0006;background:#fff}.result-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:18px 0}.countdown{text-align:center;height:42px;font:400 36px Georgia,serif;color:var(--pink)}.result{display:none;margin-top:18px;padding:18px;border-radius:14px;background:#171622;border:1px solid #ffffff18}.result.active{display:block}.result-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.result h3{font:400 22px Georgia,serif;margin:0}.strip{display:block;width:min(100%,600px);height:auto;aspect-ratio:1200/1460;margin:auto;border-radius:4px;box-shadow:0 12px 32px #0006;background:#f6e8e4}.result-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}
 .hint{color:#9e98ad;font-size:11px;line-height:1.7;text-align:center;margin:16px auto 0;max-width:720px}.footer{text-align:center;color:#817b91;font-size:10px;letter-spacing:.12em;margin-top:32px;text-transform:uppercase}.footer span{color:var(--pink)}
 .hidden{display:none!important}
 @media(max-width:650px){.join-grid{grid-template-columns:1fr}.join-card p{min-height:0}.feeds{grid-template-columns:1fr 1fr;gap:7px}.feed-wrap{aspect-ratio:3/4}.booth-top{align-items:flex-start;flex-direction:column}.shell{padding-top:18px}.hero{margin-bottom:25px}}
+
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.92fr);gap:18px;align-items:start}
+.live-column,.preview-column{min-width:0}
+.feeds{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.feed-wrap{aspect-ratio:4/5}
+.capture-progress{text-align:center;color:var(--gold);font-size:10px;letter-spacing:.16em;margin:18px 0 8px}
+.preview-column .result{display:block;margin:0;padding:14px;background:#171622;border:1px solid #ffffff20}
+.preview-column .result-head{margin-bottom:10px}
+.preview-column .result h3{font-size:20px}
+.preview-legend{display:grid;grid-template-columns:1fr 1fr;text-align:center;color:#d9a8b6;font-size:9px;letter-spacing:.13em;margin:8px 0}
+.strip{display:block;width:100%;height:auto;aspect-ratio:1200/2100;margin:auto;border-radius:4px;box-shadow:0 8px 24px #0005;background:#f6e8e4}
+.preview-column .result-actions{gap:7px}
+.preview-column .result-actions .btn{padding:11px 12px;font-size:9px}
+@media(max-width:850px){.workspace{grid-template-columns:1fr}.preview-column{max-width:560px;width:100%;margin:auto}.preview-column .result{padding:16px}.strip{max-width:420px}}
+@media(max-width:650px){.feeds{grid-template-columns:1fr 1fr}.feed-wrap{aspect-ratio:3/4}.preview-column{max-width:100%}}
+
 </style>
 </head>
 <body>
@@ -39,14 +55,32 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;ma
     <strong id="shareCode" style="font-size:22px;letter-spacing:.22em;color:#f0adbd">0925</strong>
     <button class="btn secondary" id="copyCodeBtn" type="button" style="padding:9px 14px">Copy code</button>
   </div>
-  <div class="feeds">
-    <div class="feed-wrap"><video id="localVideo" autoplay playsinline muted></video><div class="feed-placeholder" id="localPlaceholder">Your camera will appear here</div><div class="feed-label" id="localLabel">You</div></div>
-    <div class="feed-wrap"><video id="remoteVideo" autoplay playsinline></video><div class="feed-placeholder" id="remotePlaceholder">Waiting for your person to join…</div><div class="feed-label" id="remoteLabel">Your person</div></div>
+  <div class="workspace">
+    <div class="live-column">
+      <div class="feeds">
+        <div class="feed-wrap"><video id="localVideo" autoplay playsinline muted></video><div class="feed-placeholder" id="localPlaceholder">Your camera will appear here</div><div class="feed-label" id="localLabel">You</div></div>
+        <div class="feed-wrap"><video id="remoteVideo" autoplay playsinline></video><div class="feed-placeholder" id="remotePlaceholder">Waiting for your person to join…</div><div class="feed-label" id="remoteLabel">Your person</div></div>
+      </div>
+      <div class="status" id="connectionStatus">Waiting for the other camera… Keep this page open.</div>
+      <div class="capture-progress" id="captureProgress">READY FOR SHOT 1 OF 4</div>
+      <div class="controls">
+        <button class="btn" id="captureBtn" disabled>Capture shot 1 / 4</button>
+        <button class="btn secondary" id="leaveBtn">Leave booth</button>
+      </div>
+      <p class="hint">No timer — press once whenever you're both ready. Each press captures one photo from both cameras.</p>
+    </div>
+    <div class="preview-column">
+      <div class="result active" id="result">
+        <div class="result-head"><h3>Our photo strip ♡</h3><span class="room-pill" id="shotCount">0 / 4 SHOTS</span></div>
+        <div class="preview-legend"><span>YOUR PHOTO</span><span>HER PHOTO</span></div>
+        <canvas class="strip" id="photoCanvas" width="1200" height="2100"></canvas>
+        <div class="result-actions">
+          <button class="btn" id="downloadBtn" disabled>Download photo</button>
+          <button class="btn secondary" id="retakeBtn">Start over</button>
+        </div>
+      </div>
+    </div>
   </div>
-  <div class="status" id="connectionStatus">Waiting for the other camera… Keep this page open.</div>
-  <div class="countdown" id="countdown"></div>
-  <div class="controls"><button class="btn" id="captureBtn" disabled>Take our 4-cut photo</button><button class="btn secondary" id="leaveBtn">Leave booth</button></div>
-  <div class="result" id="result"><div class="result-head"><h3>Our little keepsake</h3><span class="room-pill">4 CUTS ♡</span></div><canvas class="strip" id="photoCanvas" width="1200" height="1460"></canvas><div class="result-actions"><button class="btn" id="downloadBtn">Download photo</button><button class="btn secondary" id="retakeBtn">Take another</button></div></div>
   <p class="hint">Tip: Keep both devices on this page, allow camera access, and use a steady internet connection. Headphones can help avoid audio feedback; this booth does not transmit microphone audio.</p>
 </section>
 <p class="hint">Your pictures are composed in your browser. This page does not upload or save the finished photo to a server.</p>
@@ -58,6 +92,8 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;ma
 const $=id=>document.getElementById(id);
 const status=$('status'), booth=$('booth'), entry=$('entry');
 let peer=null,call=null,conn=null,localStream=null,role='',room='',myName='',otherName='',busy=false;
+let shotsTaken=[];
+let remoteReady=false;
 const setStatus=(msg,type='')=>{status.textContent=msg;status.className='status '+type};
 const setConnection=(msg,type='')=>{$('connectionStatus').textContent=msg;$('connectionStatus').className='status '+type};
 const makeRoom=()=>'0925';
@@ -72,12 +108,12 @@ function showBooth(){
 }
 function attachRemote(stream){
   $('remoteVideo').srcObject=stream;$('remotePlaceholder').classList.add('hidden');
-  $('captureBtn').disabled=false;setConnection("You are connected! Get close, choose your poses, and take your photo.", "good");
+  remoteReady=true;renderProgress();setConnection('You are connected! Press capture whenever you are both ready.','good');
 }
 function attachCall(incoming){
   if(call)call.close();call=incoming;
   incoming.on('stream',attachRemote);
-  incoming.on('close',()=>{ $('remoteVideo').srcObject=null;$('remotePlaceholder').classList.remove('hidden');$('captureBtn').disabled=true;setConnection('Your person disconnected. They can rejoin with the same room code.','error');});
+  incoming.on('close',()=>{ $('remoteVideo').srcObject=null;$('remotePlaceholder').classList.remove('hidden');remoteReady=false;renderProgress();setConnection('Your person disconnected. They can rejoin with the same room code.','error');});
   incoming.on('error',e=>setConnection('Call issue: '+e.message,'error'));
 }
 async function startHost(){
@@ -129,59 +165,58 @@ function snapshot(video){
   shot.getContext('2d').drawImage(video,0,0,shot.width,shot.height);
   return shot;
 }
-function drawTile(ctx,index,hostShot,guestShot,x,y,w,h){
-  const gap=9,innerX=x+12,innerY=y+12,innerW=w-24,innerH=h-24,half=(innerW-gap)/2;
+function drawPhotoCell(ctx,source,x,y,w,h,label){
   ctx.fillStyle='#f9eee9';ctx.fillRect(x,y,w,h);
-  if(hostShot)drawCover(ctx,hostShot,innerX,innerY,half,innerH);
-  else{ctx.fillStyle='#d9c4c4';ctx.fillRect(innerX,innerY,half,innerH)}
-  if(guestShot)drawCover(ctx,guestShot,innerX+half+gap,innerY,half,innerH);
-  else{ctx.fillStyle='#d9c4c4';ctx.fillRect(innerX+half+gap,innerY,half,innerH)}
-  ctx.fillStyle='#fffaf6';ctx.fillRect(x,y+h-39,w,39);
-  ctx.fillStyle='#74545b';ctx.font='20px Georgia';ctx.textAlign='center';ctx.fillText('♡  '+(index+1)+'  ♡',x+w/2,y+h-13);
+  const inset=5,caption=30;
+  if(source)drawCover(ctx,source,x+inset,y+inset,w-inset*2,h-caption-inset*2);
+  else{ctx.fillStyle='#d9c4c4';ctx.fillRect(x+inset,y+inset,w-inset*2,h-caption-inset*2)}
+  ctx.fillStyle='#fffaf6';ctx.fillRect(x,y+h-caption,w,caption);
+  ctx.fillStyle='#74545b';ctx.textAlign='center';ctx.font='17px Georgia';
+  ctx.fillText(label,x+w/2,y+h-9);
 }
 function createStrip(shots){
-  const canvas=$('photoCanvas'),ctx=canvas.getContext('2d'),W=1200,H=1460;
+  const canvas=$('photoCanvas'),ctx=canvas.getContext('2d'),W=1200,H=2100;
+  canvas.width=W;canvas.height=H;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);
   ctx.fillStyle='#f6e8e4';ctx.fillRect(0,0,W,H);
-  ctx.fillStyle='#3b2934';ctx.textAlign='center';ctx.font='bold 35px Georgia';ctx.fillText('OUR LITTLE PHOTOBOOTH',W/2,62);
+  ctx.fillStyle='#3b2934';ctx.textAlign='center';ctx.font='bold 38px Georgia';
+  ctx.fillText('OUR LITTLE PHOTOBOOTH',W/2,62);
   ctx.fillStyle='#9c6977';ctx.font='25px Georgia';ctx.fillText('TWO PLACES · ONE MEMORY',W/2,101);
-  const pad=60,gap=40,top=160,bottom=120,tileW=520,tileH=520;
+  const pad=34,gap=16,top=132,bottom=105,cellW=(W-pad*2-gap)/2,cellH=430,rowGap=12;
   shots.forEach((shot,i)=>{
-    const col=i%2,row=Math.floor(i/2);
-    drawTile(ctx,i,shot.host,shot.guest,pad+col*(tileW+gap),top+row*(tileH+gap),tileW,tileH);
+    const y=top+i*(cellH+rowGap);
+    drawPhotoCell(ctx,shot.host,pad,y,cellW,cellH,'♡ '+(i+1)+' · KIM ♡');
+    drawPhotoCell(ctx,shot.guest,pad+cellW+gap,y,cellW,cellH,'♡ '+(i+1)+' · SAM ♡');
   });
-  ctx.fillStyle='#805d67';ctx.font='26px Georgia';ctx.fillText(new Date().toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}),W/2,H-54);
+  ctx.fillStyle='#805d67';ctx.font='26px Georgia';
+  ctx.fillText(new Date().toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}),W/2,H-54);
   ctx.fillStyle='#bd8290';ctx.font='22px Georgia';ctx.fillText('made with love ♡',W/2,H-22);
 }
+function renderProgress(){
+  createStrip(shotsTaken);
+  $('shotCount').textContent=shotsTaken.length+' / 4 SHOTS';
+  $('captureProgress').textContent=shotsTaken.length<4?'READY FOR SHOT '+(shotsTaken.length+1)+' OF 4':'ALL FOUR SHOTS CAPTURED ♡';
+  $('captureBtn').textContent=shotsTaken.length<4?'Capture shot '+(shotsTaken.length+1)+' / 4':'All shots captured';
+  $('captureBtn').disabled=!remoteReady||shotsTaken.length>=4;
+  $('downloadBtn').disabled=shotsTaken.length!==4;
+}
 async function capture(){
-  if(busy||$('captureBtn').disabled)return;
-  busy=true;$('captureBtn').disabled=true;$('result').classList.remove('active');
-  const count=$('countdown');
-  const localVideo=$('localVideo'),remoteVideo=$('remoteVideo');
-  const shots=[];
+  if(busy||!remoteReady||shotsTaken.length>=4)return;
+  busy=true;$('captureBtn').disabled=true;
   try{
-    for(let shotNo=1;shotNo<=4;shotNo++){
-      for(let n=3;n>=1;n--){
-        count.textContent='SHOT '+shotNo+' / 4  ·  '+n;
-        await new Promise(r=>setTimeout(r,850));
-      }
-      count.textContent='SMILE! 📸';
-      await new Promise(r=>setTimeout(r,250));
-      const localFrame=snapshot(localVideo);
-      const remoteFrame=snapshot(remoteVideo);
-      shots.push(role==='host'
-        ? {host:localFrame,guest:remoteFrame}
-        : {host:remoteFrame,guest:localFrame});
-      count.textContent=shotNo<4?'GOT IT!  ✦':'FOUR CUTS COMPLETE! ♡';
-      await new Promise(r=>setTimeout(r,650));
+    const localFrame=snapshot($('localVideo'));
+    const remoteFrame=snapshot($('remoteVideo'));
+    shotsTaken.push(role==='host'
+      ? {host:localFrame,guest:remoteFrame}
+      : {host:remoteFrame,guest:localFrame});
+    renderProgress();
+    if(shotsTaken.length===4){
+      $('captureProgress').textContent='ALL FOUR SHOTS CAPTURED ♡';
     }
-    createStrip(shots);
-    $('result').classList.add('active');
-    count.textContent='♡';
-    $('result').scrollIntoView({behavior:'smooth',block:'center'});
   }catch(e){
-    count.textContent='';setConnection(e.message||'Could not capture all four photos. Please check both cameras.','error');
+    setConnection(e.message||'Could not capture both cameras. Check that both feeds are active.','error');
   }finally{
-    $('captureBtn').disabled=false;busy=false;
+    busy=false;
+    renderProgress();
   }
 }
 function leave(){
@@ -189,9 +224,10 @@ function leave(){
   location.reload();
 }
 $('hostBtn').addEventListener('click',startHost);$('joinBtn').addEventListener('click',startGuest);$('captureBtn').addEventListener('click',capture);$('leaveBtn').addEventListener('click',leave);
+renderProgress();
 $('copyCodeBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText('0925');$('copyCodeBtn').textContent='Copied!';}catch(e){$('copyCodeBtn').textContent='Code: 0925';}});
 $('downloadBtn').addEventListener('click',()=>{const a=document.createElement('a');a.download='our-little-photobooth-'+room+'.png';a.href=$('photoCanvas').toDataURL('image/png');a.click()});
-$('retakeBtn').addEventListener('click',()=>{$('result').classList.remove('active');$('countdown').textContent='';$('captureBtn').scrollIntoView({behavior:'smooth',block:'center'})});
+$('retakeBtn').addEventListener('click',()=>{shotsTaken=[];renderProgress();$('captureProgress').textContent='READY FOR SHOT 1 OF 4';$('captureBtn').scrollIntoView({behavior:'smooth',block:'center'})});
 window.addEventListener('beforeunload',()=>{localStream?.getTracks().forEach(t=>t.stop());peer?.destroy()});
 })();
 </script>
