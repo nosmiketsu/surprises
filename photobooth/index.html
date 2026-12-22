@@ -67,7 +67,7 @@ function showBooth(){
 }
 function attachRemote(stream){
   $('remoteVideo').srcObject=stream;$('remotePlaceholder').classList.add('hidden');
-  $('captureBtn').disabled=false;setConnection('You're connected! Get close, choose your poses, and take your photo.','good');
+  $('captureBtn').disabled=false;setConnection("You are connected! Get close, choose your poses, and take your photo.", "good");
 }
 function attachCall(incoming){
   if(call)call.close();call=incoming;
