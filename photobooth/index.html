@@ -28,12 +28,17 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;ma
 <section class="panel" id="entry">
   <div class="join-grid">
     <div class="join-card"><div class="eyebrow">Start a booth</div><h2>I'm opening the booth</h2><p>Create a private room and share its room code with your person.</p><input class="field" id="hostName" maxlength="18" placeholder="Your name (e.g. Kim)" value="Kim"><button class="btn" id="hostBtn">Create a room</button></div>
-    <div class="join-card"><div class="eyebrow">Join your person</div><h2>I have a room code</h2><p>Enter the code shared with you and join the photobooth.</p><input class="field" id="guestName" maxlength="18" placeholder="Your name (e.g. Sam)" value="Sam" style="margin-bottom:8px"><input class="field" id="roomInput" maxlength="8" placeholder="Enter room code" autocomplete="off"><button class="btn" id="joinBtn">Join the room</button></div>
+    <div class="join-card"><div class="eyebrow">Join your person</div><h2>I have a room code</h2><p>Enter the code shared with you and join the photobooth.</p><input class="field" id="guestName" maxlength="18" placeholder="Your name (e.g. Sam)" value="Sam" style="margin-bottom:8px"><input class="field" id="roomInput" maxlength="8" placeholder="Enter room code" value="0925" autocomplete="off"><button class="btn" id="joinBtn">Join the room</button></div>
   </div>
   <div class="status" id="status" role="status">Choose who is opening the booth or joining. Camera permission will be requested after you continue.</div>
 </section>
 <section class="panel booth" id="booth">
   <div class="booth-top"><h2>Our photo moment ♡</h2><div class="room-pill">ROOM <span id="roomLabel">—</span></div></div>
+  <div class="status good" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px">
+    <span>Share this room code with your person:</span>
+    <strong id="shareCode" style="font-size:22px;letter-spacing:.22em;color:#f0adbd">0925</strong>
+    <button class="btn secondary" id="copyCodeBtn" type="button" style="padding:9px 14px">Copy code</button>
+  </div>
   <div class="feeds">
     <div class="feed-wrap"><video id="localVideo" autoplay playsinline muted></video><div class="feed-placeholder" id="localPlaceholder">Your camera will appear here</div><div class="feed-label" id="localLabel">You</div></div>
     <div class="feed-wrap"><video id="remoteVideo" autoplay playsinline></video><div class="feed-placeholder" id="remotePlaceholder">Waiting for your person to join…</div><div class="feed-label" id="remoteLabel">Your person</div></div>
@@ -55,7 +60,7 @@ const status=$('status'), booth=$('booth'), entry=$('entry');
 let peer=null,call=null,conn=null,localStream=null,role='',room='',myName='',otherName='',busy=false;
 const setStatus=(msg,type='')=>{status.textContent=msg;status.className='status '+type};
 const setConnection=(msg,type='')=>{$('connectionStatus').textContent=msg;$('connectionStatus').className='status '+type};
-const makeRoom=()=>Math.random().toString(36).slice(2,6).toUpperCase();
+const makeRoom=()=>'0925';
 async function camera(){
   if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera access needs HTTPS. Open this page through your GitHub Pages https:// link.');
   return await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:960}},audio:false});
@@ -145,6 +150,7 @@ function leave(){
   location.reload();
 }
 $('hostBtn').addEventListener('click',startHost);$('joinBtn').addEventListener('click',startGuest);$('captureBtn').addEventListener('click',capture);$('leaveBtn').addEventListener('click',leave);
+$('copyCodeBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText('0925');$('copyCodeBtn').textContent='Copied!';}catch(e){$('copyCodeBtn').textContent='Code: 0925';}});
 $('downloadBtn').addEventListener('click',()=>{const a=document.createElement('a');a.download='our-little-photobooth-'+room+'.png';a.href=$('photoCanvas').toDataURL('image/png');a.click()});
 $('retakeBtn').addEventListener('click',()=>{$('result').classList.remove('active');$('countdown').textContent='';$('captureBtn').scrollIntoView({behavior:'smooth',block:'center'})});
 window.addEventListener('beforeunload',()=>{localStream?.getTracks().forEach(t=>t.stop());peer?.destroy()});
