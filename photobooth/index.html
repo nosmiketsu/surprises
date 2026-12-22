@@ -153,6 +153,57 @@ function attachCall(incoming){
   incoming.on('close',()=>{ $('remoteVideo').srcObject=null;$('remotePlaceholder').classList.remove('hidden');remoteReady=false;renderProgress();setConnection('Your person disconnected. They can rejoin with the same room code.','error');});
   incoming.on('error',e=>setConnection('Call issue: '+e.message,'error'));
 }
+
+function setupDataConnection(c){
+  conn=c;
+  c.on('data',async data=>{
+    try{
+      if(data?.type==='name'){
+        otherName=String(data.name||'Guest').slice(0,18);
+        $('remoteLabel').textContent=otherName;
+      }else if(data?.type==='shot' && Number.isInteger(data.index) && data.index>=0 && data.index<4){
+        const hostImage=await imageFromDataUrl(data.host);
+        const guestImage=await imageFromDataUrl(data.guest);
+        shotsTaken[data.index]={host:hostImage,guest:guestImage};
+        renderProgress();
+        if(shotsTaken.length===4)$('captureProgress').textContent='ALL FOUR SHOTS CAPTURED ♡';
+      }else if(data?.type==='reset'){
+        shotsTaken=[];
+        renderProgress();
+      }else if(data?.type==='theme' && themes[data.theme]){
+        selectedTheme=data.theme;
+        document.querySelectorAll('.theme-choice').forEach(choice=>{
+          choice.setAttribute('aria-pressed',String(choice.dataset.theme===selectedTheme));
+        });
+        renderProgress();
+      }
+    }catch(error){
+      setConnection('Could not sync the photo strip. Please keep both pages open and try again.','error');
+    }
+  });
+}
+function imageFromDataUrl(dataUrl){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onload=()=>resolve(img);
+    img.onerror=()=>reject(new Error('Could not load a shared photo.'));
+    img.src=dataUrl;
+  });
+}
+function snapshotDataUrl(video){
+  const frame=snapshot(video);
+  const maxWidth=960;
+  const scale=Math.min(1,maxWidth/frame.width);
+  const resized=document.createElement('canvas');
+  resized.width=Math.round(frame.width*scale);
+  resized.height=Math.round(frame.height*scale);
+  resized.getContext('2d').drawImage(frame,0,0,resized.width,resized.height);
+  return resized.toDataURL('image/jpeg',0.78);
+}
+function sendToPartner(message){
+  if(conn?.open)conn.send(message);
+}
+
 async function startHost(){
   if(busy)return;busy=true;$('hostBtn').disabled=true;
   try{
@@ -161,7 +212,7 @@ async function startHost(){
     peer=new Peer('ourbooth-'+room,{debug:1});
     peer.on('open',()=>{setStatus('Room created. Send this code to your person: '+room,'good');setConnection('Room is ready. Waiting for your person to join…');});
     peer.on('call',incoming=>{otherName='Guest';$('remoteLabel').textContent=otherName;incoming.answer(localStream);attachCall(incoming);});
-    peer.on('connection',c=>{conn=c;c.on('data',data=>{if(data?.type==='name'){otherName=String(data.name||'Guest').slice(0,18);$('remoteLabel').textContent=otherName;}});});
+    peer.on('connection',c=>{setupDataConnection(c);});
     peer.on('error',e=>setStatus('Could not create room: '+e.message+'. Try another room in a moment.','error'));
     busy=false;
   }catch(e){setStatus(e.message||'Could not access your camera. Check browser permissions.','error');$('hostBtn').disabled=false;busy=false;}
@@ -176,6 +227,7 @@ async function startGuest(){
     peer.on('open',id=>{
       const hostId='ourbooth-'+room;
       conn=peer.connect(hostId,{reliable:true});
+      setupDataConnection(conn);
       conn.on('open',()=>conn.send({type:'name',name:myName}));
       const outgoing=peer.call(hostId,localStream);
       if(!outgoing){setConnection('Could not start the camera connection. Check the room code and try again.','error');return;}
@@ -251,17 +303,23 @@ function renderProgress(){
 }
 async function capture(){
   if(busy||!remoteReady||shotsTaken.length>=4)return;
+  if(!conn?.open){
+    setConnection('The photo-sharing connection is not ready yet. Please wait a moment and try again.','error');
+    return;
+  }
   busy=true;$('captureBtn').disabled=true;
   try{
-    const localFrame=snapshot($('localVideo'));
-    const remoteFrame=snapshot($('remoteVideo'));
-    shotsTaken.push(role==='host'
-      ? {host:localFrame,guest:remoteFrame}
-      : {host:remoteFrame,guest:localFrame});
+    const localData=snapshotDataUrl($('localVideo'));
+    const remoteData=snapshotDataUrl($('remoteVideo'));
+    const hostData=role==='host'?localData:remoteData;
+    const guestData=role==='host'?remoteData:localData;
+    const index=shotsTaken.length;
+    const hostImage=await imageFromDataUrl(hostData);
+    const guestImage=await imageFromDataUrl(guestData);
+    shotsTaken.push({host:hostImage,guest:guestImage});
     renderProgress();
-    if(shotsTaken.length===4){
-      $('captureProgress').textContent='ALL FOUR SHOTS CAPTURED ♡';
-    }
+    sendToPartner({type:'shot',index,host:hostData,guest:guestData});
+    if(shotsTaken.length===4)$('captureProgress').textContent='ALL FOUR SHOTS CAPTURED ♡';
   }catch(e){
     setConnection(e.message||'Could not capture both cameras. Check that both feeds are active.','error');
   }finally{
@@ -281,6 +339,7 @@ document.querySelectorAll('.theme-choice').forEach(button=>{
       choice.setAttribute('aria-pressed',String(choice===button));
     });
     renderProgress();
+    sendToPartner({type:'theme',theme:selectedTheme});
   });
 });
 
@@ -288,7 +347,7 @@ $('hostBtn').addEventListener('click',startHost);$('joinBtn').addEventListener('
 renderProgress();
 $('copyCodeBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText('0925');$('copyCodeBtn').textContent='Copied!';}catch(e){$('copyCodeBtn').textContent='Code: 0925';}});
 $('downloadBtn').addEventListener('click',()=>{const a=document.createElement('a');a.download='our-little-photobooth-'+room+'.png';a.href=$('photoCanvas').toDataURL('image/png');a.click()});
-$('retakeBtn').addEventListener('click',()=>{shotsTaken=[];renderProgress();$('captureProgress').textContent='READY FOR SHOT 1 OF 4';$('captureBtn').scrollIntoView({behavior:'smooth',block:'center'})});
+$('retakeBtn').addEventListener('click',()=>{shotsTaken=[];renderProgress();sendToPartner({type:'reset'});$('captureProgress').textContent='READY FOR SHOT 1 OF 4';$('captureBtn').scrollIntoView({behavior:'smooth',block:'center'})});
 window.addEventListener('beforeunload',()=>{localStream?.getTracks().forEach(t=>t.stop());peer?.destroy()});
 })();
 </script>
